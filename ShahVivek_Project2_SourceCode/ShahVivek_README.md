@@ -45,12 +45,12 @@ The `.py` files are in the `src/` folder, and the notebook is in the `Colab Demo
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/VS-2K01/NJIT-CS670-Project2-Part1-Cluedo.git
+git clone https://github.com/VS-2K01/NJIT-CS670-Project2-Cluedo.git
 ```
 
 ### 2. Navigate to the source code directory
 ```bash
-cd NJIT-CS670-Project2-Part1-Cluedo/ShahVivek_Project2_SourceCode/src
+cd NJIT-CS670-Project2-Cluedo/ShahVivek_Project2_SourceCode/src
 ```
 
 ### 3. Run the Game
@@ -72,7 +72,7 @@ jupyter notebook "../Colab Demo/ShahVivek_Project2Part1_Demo.ipynb"
 Then choose **Run → Run All Cells**  and play in Section 8.
 
 **Option C: Google Colab**
-1. Go to <https://colab.research.google.com>, then **File → Open notebook → GitHub**. Paste `https://github.com/VS-2K01/NJIT-CS670-Project2-Part1-Cluedo` and open `ShahVivek_Project2Part1_Demo.ipynb`.
+1. Go to <https://colab.research.google.com>, then **File → Open notebook → GitHub**. Paste `https://github.com/VS-2K01/NJIT-CS670-Project2-Cluedo` and open `ShahVivek_Project2Part1_Demo.ipynb`.
 2. Click **Runtime → Run all**. The **Setup** cell (Section 1) downloads the code automatically and prints `Using the game files in: .../src`.
 3. Scroll to the **Play the game** cell (Section 8) and type your answers in the input box under it.
 
