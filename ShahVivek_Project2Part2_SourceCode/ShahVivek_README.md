@@ -93,9 +93,9 @@ Then choose **Run → Run All Cells** and play in Section 10.
 | Human or AI | `H` or `A` (press Enter for the default: Player 1 is Human, everyone else is AI) |
 | Show AI Reasoning | `Y` to print what the AI players deduce (good for demos; it reveals their knowledge) or `N` |
 | Roll the Die | Press **Enter** (or type `ACCUSE` to make an accusation instead) |
-| Move in a Hallway | `UP 2, RIGHT 3` or `U2 R3` (The game lists the rooms you can reach and the exact commands) |
+| Move in a Hallway | `UP 2, RIGHT 3` or `U2 R3` (The game lists the rooms you can reach and the exact commands), `PASS`, or `ACCUSE` |
 | Start of Turn in a Room | `ROLL` (leave by a door), `SECRET_PASSAGE_TO_<ROOM>`, `STAY` (only if a suggestion moved you there), `PASS` or `ACCUSE` |
-| Make a Suggestion | `Character, Weapon`, e.g. `Mustard, Rope` or `2, 5`. The `Room` will always equal the current room you are in. |
+| Make a Suggestion | `Character, Weapon`, e.g. `Mustard, Rope` or `2, 5`. You may add the room (`Mustard, Rope, Study`), but it must be the room you are in. |
 | End of Turn | `y` to make an accusation, or press **Enter** to skip |
 | Any Prompt | `BOARD`, `NOTES`, `LOG`, `HAND`, `HELP`, `QUIT` (Quitting ends the game and reveals the envelope) |
 
@@ -107,14 +107,14 @@ Then choose **Run → Run All Cells** and play in Section 10.
    * Under the map you'll see which characters and weapons are in each room, where you are, and your cards.
 3. **Take a turn in a hallway.** Press **Enter** to roll. The game lists the rooms you can reach with that roll and the exact command for each. Type your move, for example `UP 2, RIGHT 3`. You must use the whole roll unless you step onto a door; entering a room ends your move. If a move is illegal (a wall, another token, too many or too few steps), the game says why and asks again. Type `PASS` to stay where you are.
 4. **Make a suggestion.** When you enter a room, type a character and a weapon, for example `Mustard, Rope` or `2, 5`. The room is always the one you're in. The suggested character's token and the weapon move into that room.
-5. **Refute.** The game asks the other players in turn order. If you hold one of the suggested cards, the game shows it for you; if you hold more than one, choose which to show by number. AI players refute automatically. Only the suggesting player should read the line that starts `[Message for ...]`, so everyone else looks away.
+5. **Refute.** The game asks the other players in turn order. If you hold one of the suggested cards, the game shows it for you; if you hold more than one, choose which to show by number. AI players refute automatically. When two or more humans share the screen, the game asks everyone else to look away before a player chooses a card to show or sees the card they were shown, and clears the screen afterwards.
 6. **Keep track.** Type `NOTES` to see which cards are confirmed (in your hand), eliminated (shown to you) or still possible. Type `LOG` to see every suggestion, who couldn't refute, who showed a card, and every accusation; your private entries are marked `*`.
 7. **Start a turn in a room.** Choose from the menu:
    * `ROLL` to leave by a door. If there are several doors, pick one by number. Stepping out uses 1 step of your roll.
    * `SECRET_PASSAGE_TO_<ROOM>` (Kitchen, Study, Conservatory and Lounge only). This needs no roll, and you must then make a suggestion.
    * `STAY`, only if another player's suggestion moved you there.
    * `PASS`, or `ACCUSE`.
-8. **Accuse.** When you think you know the answer, type `ACCUSE` at the roll prompt or the room menu, or answer `y` when asked at the end of your turn. Pick the character, weapon and room, then confirm. The accusation doesn't have to name the room you're in.
+8. **Accuse.** When you think you know the answer, type `ACCUSE` at the roll prompt, the room menu or the move prompt, or answer `y` when asked at the end of your turn. Pick the character, weapon and room, then confirm. The accusation doesn't have to name the room you're in.
    * **Correct:** you win and the game ends.
    * **Wrong:** you're eliminated. You can no longer move, suggest or win, but you must still show cards when others make suggestions.
 9. **Game over.** The game ends when someone accuses correctly, or when only one player is left (they win by default). Type `QUIT` at any prompt to stop early. The envelope is revealed at the end.
@@ -131,12 +131,13 @@ Then choose **Run → Run All Cells** and play in Section 10.
 
 ### The AI Players
 
-Each AI player keeps a `KnowledgeBase` (`knowledge.py`). For every card it stores the set of places the card could still be: a player's hand or the envelope. From every suggestion it observes, it records who couldn't refute (they hold none of the cards), who showed a card (they hold at least one of the cards, or exactly the card if it was shown to the AI), and wrong accusations. Five inference rules then run until nothing new is learned:
+Each AI player keeps a `KnowledgeBase` (`knowledge.py`). For every card it stores the set of places the card could still be: a player's hand or the envelope. From every suggestion it observes, it records who couldn't refute (they hold none of the cards), who showed a card (they hold at least one of the cards, or exactly the card if it was shown to the AI), and wrong accusations. Six inference rules then run until nothing new is learned:
 1. A card that can only be in one place is there.
 2. The envelope holds exactly one card of each category.
 3. Each player holds exactly as many cards as they were dealt.
 4. If a player showed a card for three cards and can't hold two of them, they hold the third.
 5. If two cards of a wrong accusation are in the envelope, the third isn't.
+6. If a player has only one unknown card left, it must be a card common to every set of cards they've shown a card for.
 
 The AI (`ai_player.py`) uses this knowledge to:
 * walk to rooms that could still be the murder room,

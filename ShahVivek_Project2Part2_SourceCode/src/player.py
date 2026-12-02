@@ -151,7 +151,7 @@ class HumanPlayer(Player):
             print("   Please type one of the door numbers.")
 
     def choose_move(self, game, start, steps_left, banned_room):
-        # Returns a list of (direction, count) steps, or the string 'PASS'.
+        # Returns a list of (direction, count) steps, or the string 'PASS' or 'ACCUSE'.
         # Helpful hint: which rooms can be reached with this roll, and how.
         routes = game.routes_to_rooms(start, steps_left, banned_room, self.character)
         if routes:
@@ -164,28 +164,34 @@ class HumanPlayer(Player):
             answer = self.ask(
                 game,
                 f"{self.character}, you have {steps_left} step(s) from row {start[0]}, col {start[1]}. "
-                f"Enter your move (e.g., UP 2, RIGHT 2) or PASS: ",
+                f"Enter your move (e.g., UP 2, RIGHT 2), PASS or ACCUSE: "
             )
-            if answer.upper() == "PASS":
-                return "PASS"
+            if answer.upper() in ("PASS", "ACCUSE"):
+                return answer.upper()
             steps = parse_move_command(answer)
             if steps:
                 return steps
             print("   Sorry, I didn't understand that. Example: UP 2, LEFT 1   (or U2 L1)")
 
     def choose_suggestion(self, game, room):
-        # Returns (character, weapon). The room is always the player's current room.
+        # Returns (character, weapon). The room is always the player's current room;
+        # it may also be typed as a third item, but it must be the room the player is in.
         print(f"   Characters: {numbered(CHARACTERS)}")
         print(f"   Weapons:    {numbered(WEAPONS)}")
+        print(f"   Room:       the {room} (the room you are in; you may type it as a third item)")
         while True:
             answer = self.ask(game, f"{self.character}, you are in the {room}. Make a suggestion (Character, Weapon): ")
             parts = answer.split(",")
-            if len(parts) == 2:
+            if len(parts) in (2, 3):
                 character = match_option(parts[0], CHARACTERS)
                 weapon = match_option(parts[1], WEAPONS)
+                named_room = match_option(parts[2], ROOMS) if len(parts) == 3 else room
+                if character and weapon and named_room != room:
+                    print(f"   You can only suggest the room you are in: the {room}.")
+                    continue
                 if character and weapon:
                     return character, weapon
-            print("   Please give a character and a weapon separated by a comma, e.g. 'Mustard, Rope' or '2, 5'.")
+            print(f"   Please give a character and a weapon separated by a comma, e.g. 'Mustard, Rope' or 'Mustard, Rope, {room}'.")
 
     def choose_card_to_show(self, game, matching, suggester):
         # The refuting player chooses which matching card to show.

@@ -130,6 +130,48 @@ def run_part2_tests():
         builtins.input = real_input
     assert winner is g.players[0] and g.turn_number == 1
 
+    # A human can also accuse from the move prompt, after rolling
+    g = CluedoGame([("Miss Scarlett", False), ("Colonel Mustard", True)], seed=3)
+    answers = iter(["", "ACCUSE", g.solution["character"], g.solution["weapon"], g.solution["room"], "y"])
+    builtins.input = lambda prompt="": next(answers)
+    try:
+        winner = quietly(g.play, max_turns=10)
+    finally:
+        builtins.input = real_input
+    assert winner is g.players[0] and g.turn_number == 1
+
+    # Suggestions: the room may be typed too, but only the room the player is in is accepted
+    g = CluedoGame([("Miss Scarlett", False), ("Colonel Mustard", True)], seed=3)
+    answers = iter(["Plum, Rope, Kitchen", "Plum, Rope, Study", "Plum, Rope"])
+    builtins.input = lambda prompt="": next(answers)
+    try:
+        assert quietly(g.players[0].choose_suggestion, g, "Study") == ("Professor Plum", "Rope")
+        assert quietly(g.players[0].choose_suggestion, g, "Study") == ("Professor Plum", "Rope")
+    finally:
+        builtins.input = real_input
+
+    # Shared screen: with two humans, private moments wait for Enter; with one human they don't
+    g = CluedoGame([("Miss Scarlett", False), ("Colonel Mustard", False), ("Mrs. White", True)], seed=4)
+    prompts = []
+    builtins.input = lambda prompt="": prompts.append(prompt) or "1"
+    try:
+        card = g.players[1].hand[0]
+        quietly(g._refute, g.players[0], suggestion_with(g, card))
+    finally:
+        builtins.input = real_input
+    # Refuter: look away + hide; suggester: look away + hide
+    assert sum(">>>" in p for p in prompts) == 4
+    assert not CluedoGame([("Miss Scarlett", False), ("Mrs. White", True)], seed=4).shared_screen
+
+    # Rule 6: a player's last unknown card must be common to every card set they have refuted
+    six = ["Miss Scarlett", "Colonel Mustard", "Mrs. White", "Reverend Green", "Mrs. Peacock", "Professor Plum"]
+    kb = KnowledgeBase("Mrs. White", six, {p: 3 for p in six}, ["Reverend Green", "Candlestick", "Conservatory"])
+    kb.record_suggestion("Mrs. White", ("Mrs. Peacock", "Dagger", "Hall"), ["Reverend Green", "Mrs. Peacock"], "Professor Plum", shown_card="Dagger")
+    kb.record_suggestion("Mrs. White", ("Mrs. Peacock", "Rope", "Hall"), ["Reverend Green", "Mrs. Peacock"], "Professor Plum", shown_card="Rope")
+    kb.record_suggestion("Miss Scarlett", ("Colonel Mustard", "Wrench", "Study"), ["Colonel Mustard", "Mrs. White", "Reverend Green", "Mrs. Peacock"], "Professor Plum")
+    kb.record_suggestion("Colonel Mustard", ("Miss Scarlett", "Revolver", "Study"), ["Mrs. White", "Reverend Green", "Mrs. Peacock"], "Professor Plum")
+    assert kb.owner_of("Study") == "Professor Plum"
+
     # Complete AI games: AI players only accuse when certain, so they are never wrong
     for seed in range(20):
         g = CluedoGame([(c, True) for c in CHARACTERS[:2 + seed % 5]], seed=seed)
@@ -195,6 +237,8 @@ def run_self_tests():
 
     # Refutation order: the first player to the suggester's left with a match shows it
     g = CluedoGame(["Miss Scarlett", "Colonel Mustard", "Mrs. White", "Reverend Green"], seed=1)
+    # Four humans would get "look away" screens that wait for Enter; this test only checks the order
+    g.shared_screen = False
     scarlett, mustard, white, green = g.players
     scarlett.hand, mustard.hand = ["Dagger"], ["Rope"]
     white.hand, green.hand = ["Kitchen"], ["Wrench"]

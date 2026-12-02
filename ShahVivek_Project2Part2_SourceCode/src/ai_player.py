@@ -84,6 +84,7 @@ class AIPlayer(Player):
         return targets, why
 
     def _best_path(self, game, start, banned_room):
+        # Shortest route (list of squares) from start to the nearest room worth visiting, or None.
         targets, why = self._target_rooms(banned_room)
         blocked = game.occupied_squares(exclude=self.character)
         path = game.board.shortest_path(start, targets, blocked)
@@ -99,6 +100,7 @@ class AIPlayer(Player):
         return path
 
     def choose_room_action(self, game, room, options):
+        # Starting a turn in a room: stay and suggest, take a useful secret passage, or roll to leave.
         targets, why = self._target_rooms()
         if "STAY" in options and room in targets:
             self.think(game, f"Staying in the {room} to suggest again: {why}.")
@@ -126,6 +128,7 @@ class AIPlayer(Player):
         return best_index
 
     def choose_move(self, game, start, steps_left, banned_room):
+        # Hallway move: follow the best route for as many steps as the roll allows.
         path = self._best_path(game, start, banned_room)
         if not path:
             return "PASS"
@@ -135,6 +138,7 @@ class AIPlayer(Player):
 
     # Suggestions
     def _pick_for_category(self, category):
+        # Choose the card to name for one category, and the reason (for the reasoning printout).
         candidates = self.kb.candidates(category)
         if len(candidates) == 1:
             own = sorted(card for card in CATEGORY_CARDS[category] if card in self.hand)
@@ -149,6 +153,7 @@ class AIPlayer(Player):
         return card, f"{card} is one of {len(candidates)} possible {category}s"
 
     def choose_suggestion(self, game, room):
+        # Pick the character and weapon to suggest; the room is always the one the AI is in.
         character, why_character = self._pick_for_category("character")
         weapon, why_weapon = self._pick_for_category("weapon")
         self.think(game, f"Suggesting {character}: {why_character}.")

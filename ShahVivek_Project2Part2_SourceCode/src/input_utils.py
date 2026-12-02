@@ -28,9 +28,10 @@ Commands you can type at ANY prompt:
   LOG    - every suggestion, refutation and accusation so far
   HAND   - list your cards             HELP  - show this help
   QUIT   - stop the game
-Accusing (at the start of your turn, or when asked at the end of it):
-  Type ACCUSE at the roll prompt or the room menu. A correct accusation wins;
-  a wrong one eliminates you (you still show cards to refute).
+Accusing (at any point during your own turn):
+  Type ACCUSE at the roll prompt, the room menu or the move prompt, or answer
+  y when asked at the end of your turn. A correct accusation wins; a wrong one
+  eliminates you (you still show cards to refute).
 Moving through hallways:
   Use UP, DOWN, LEFT, RIGHT (or U, D, L, R) followed by a number of squares,
   e.g.  UP 2, RIGHT 3   or   U2 R3
@@ -44,6 +45,21 @@ In a room at the start of your turn:
 Map key: . hallway   lowercase letter = door   X = center   1-6 = players
 ---------------------------------------------------------------------------
 """
+
+
+def clear_screen():
+    # Hide private information before the screen is passed to the next player.
+    try:
+        from IPython import get_ipython
+        if get_ipython() is not None:
+            from IPython.display import clear_output
+            # Colab / Jupyter: clear this cell's output
+            clear_output()
+            return
+    except ImportError:
+        pass
+    # Terminal: push everything off the top of the screen
+    print("\n" * 60)
 
 
 def read_line(prompt):

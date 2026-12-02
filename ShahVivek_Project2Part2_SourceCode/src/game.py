@@ -24,7 +24,7 @@ from config import DIE_SIDES, REQUIRE_EXACT_ROLL, MIN_PLAYERS, MAX_PLAYERS, LAST
 from cards import CHARACTERS, WEAPONS, ROOMS, ALL_CARDS, TOKEN_SYMBOL
 from board_layout import BOARD_MAP, ROOM_CODES, START_POSITIONS, SECRET_PASSAGES
 from board import Board
-from input_utils import GameQuit, validate_move, format_steps, path_to_steps
+from input_utils import GameQuit, validate_move, format_steps, path_to_steps, read_line, clear_screen
 from player import HumanPlayer
 from ai_player import AIPlayer
 
@@ -67,6 +67,8 @@ class GameSetup:
         self.game_over = False
         # Game log entries: (turn number, text, private_to) - private_to is None for public entries
         self.events = []
+        # With two or more humans sharing the screen, private moments get a "look away" screen
+        self.shared_screen = sum(p.is_human for p in self.players) > 1
 
         self._place_weapons()
         self._select_solution()
@@ -133,6 +135,17 @@ class GameSetup:
 
     def solution_tuple(self):
         return (self.solution["character"], self.solution["weapon"], self.solution["room"])
+
+    def hand_screen_to(self, player, reason):
+        # Before private information appears, ask everyone except `player` to look away.
+        if self.shared_screen and player.is_human:
+            read_line(f"\n>>> {player.character} only: {reason}. Everyone else look away, then press Enter... ")
+
+    def hide_screen(self, player):
+        # Afterwards, clear the private information off the screen before it is passed back.
+        if self.shared_screen and player.is_human:
+            read_line(f">>> {player.character}, press Enter to hide this and pass the screen back... ")
+            clear_screen()
 
     def message_for(self, player, text):
         # Print a line addressed to one player (e.g. the card they were shown).
@@ -220,6 +233,7 @@ class CluedoGame(GameSetup):
         return self.winner
 
     def _print_welcome(self):
+        # Opening banner: turn order and how many cards each player was dealt.
         print("=" * 64)
         print("  A murder has been committed in the mansion!")
         print("  One character, one weapon and one room are sealed in the envelope.")
@@ -228,8 +242,8 @@ class CluedoGame(GameSetup):
         for p in self.players:
             print(f"   {p.character} was dealt {len(p.hand)} cards.")
 
-    # One Turn
     def take_turn(self, player):
+        # One full turn: optional accusation, movement, suggestion (if a room was entered), optional accusation.
         print("\n" + "=" * 64)
         print(f"Turn {self.turn_number}: {player.character} ({player.kind})")
         print("=" * 64)
@@ -326,6 +340,8 @@ class CluedoGame(GameSetup):
         occupied = self.occupied_squares(exclude=player.character)
         while True:
             choice = player.choose_move(self, start, steps_left, banned_room)
+            if choice == ACCUSE:
+                return ACCUSE
             if choice == "PASS":
                 print(f"{player.character} stays at {self.describe_location(start)}.")
                 return None
@@ -349,6 +365,7 @@ class CluedoGame(GameSetup):
 
     # Suggestions
     def suggestion_phase(self, player, room):
+        # Ask for a suggestion, move the named tokens into the room, then ask the other players to refute.
         character, weapon = player.choose_suggestion(self, room)
         print(f'\n{player.character}: "I suggest it was {character}, with the {weapon}, in the {room}."')
         self.move_tokens_for_suggestion(character, weapon, room)
@@ -381,9 +398,13 @@ class CluedoGame(GameSetup):
                 print(f"   {other.character} cannot refute.")
                 passes.append(other.character)
                 continue
+            self.hand_screen_to(other, f"choose a card to show {suggester.character}")
             card = other.choose_card_to_show(self, matching, suggester)
+            self.hide_screen(other)
             print(f"   {other.character} shows a card to {suggester.character}.")
+            self.hand_screen_to(suggester, f"see the card {other.character} showed you")
             self.message_for(suggester, f"{other.character} showed you: {card}")
+            self.hide_screen(suggester)
             suggester.observe_shown_card(card, other.character)
             result = (other.character, card)
             break

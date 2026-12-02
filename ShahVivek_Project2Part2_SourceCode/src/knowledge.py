@@ -3,18 +3,18 @@
 # knowledge.py - The AI player's knowledge base ("clue sheet") and inference engine.
 
 # Representation: every card is in exactly ONE place - a player's hand or the envelope. For each card the knowledge base keeps the set of places it could still be (its "domain"), like the variables of a constraint satisfaction problem. Learning a fact shrinks a domain:
-#   Cards I hold                         -> domain = {me}
-#   Cards a specific player holds        -> domain = {that player}
+#   Cards I hold -> domain = {me}
+#   Cards a specific player holds -> domain = {that player}
 #   Cards a specific player does NOT hold -> that player is removed from the domain
-#   Possible solutions                   -> cards whose domain still contains the envelope
+#   Possible solutions -> cards whose domain still contains the envelope
 
 # Extra constraints the knowledge base remembers:
-#   "Player P holds at least one of these cards"  (P showed a card that I didn't get to see)
+#   "Player P holds at least one of these cards" (P showed a card that I didn't get to see)
 #   "These three cards are not ALL in the envelope" (someone made a wrong accusation)
-#   Hand sizes                                    (public: everyone sees how many cards each player was dealt)
+#   Hand sizes (public: everyone sees how many cards each player was dealt)
 #   The envelope holds exactly one card of each category
 
-# propagate() applies five inference rules over and over until nothing changes (iterative elimination). Every new fact is written to a deduction log together with its reason, so the AI's reasoning can be printed and explained.
+# propagate() applies six inference rules over and over until nothing changes (iterative elimination). Every new fact is written to a deduction log together with its reason, so the AI's reasoning can be printed and explained.
 
 from cards import CHARACTERS, WEAPONS, ROOMS, ALL_CARDS
 
@@ -154,6 +154,7 @@ class KnowledgeBase:
             changed |= self._rule_hand_sizes()
             changed |= self._rule_at_least_one()
             changed |= self._rule_wrong_accusations()
+            changed |= self._rule_last_unknown_card()
         return self.deductions[start:]
 
     def _rule_only_one_place_left(self):
@@ -236,6 +237,23 @@ class KnowledgeBase:
             if len(confirmed) == 2:
                 (third,) = set(cards) - set(confirmed)
                 changed |= self._eliminate(third, ENVELOPE, f"{description}, and the other two cards are in it")
+        return changed
+
+    def _rule_last_unknown_card(self):
+        # Rule 6: if a player has only ONE card left that I don't know, that card must satisfy every open
+        # "holds at least one of" fact about them, so it is one of the cards those facts have in common.
+        changed = False
+        for player in self.players:
+            unknown_slots = self.hand_sizes[player] - sum(1 for c in ALL_CARDS if self.possible[c] == {player})
+            facts = [{c for c in cards if player in self.possible[c]} for p, cards, _ in self.at_least_one if p == player and not any(self.possible[c] == {player} for c in cards)]
+            if unknown_slots != 1 or len(facts) < 2:
+                continue
+            common = set.intersection(*facts)
+            if not common:
+                raise KnowledgeError(f"{player}'s last unknown card can't satisfy every card they showed.")
+            for card in ALL_CARDS:
+                if card not in common and player in self.possible[card] and len(self.possible[card]) > 1:
+                    changed |= self._eliminate(card, player, f"{player} has one unknown card left, and it must be one of {', '.join(sorted(common))}")
         return changed
 
     # Queries

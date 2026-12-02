@@ -20,6 +20,7 @@ from game import CluedoGame
 
 
 def banner(title):
+    # Print a section heading.
     print("\n" + "#" * 72)
     print(f"#  {title}")
     print("#" * 72)
@@ -51,6 +52,7 @@ SOLUTION = ("Professor Plum", "Lead Pipe", "Study")
 
 
 def demo_movement():
+    # Valid and invalid moves, checked by the same validate_move the game uses.
     banner("MOVEMENT TESTS - valid and invalid moves (Miss Scarlett starts at row 24, col 7)")
     board = Board(BOARD_MAP, ROOM_CODES, START_POSITIONS, SECRET_PASSAGES)
     scarlett = START_POSITIONS["Miss Scarlett"]
@@ -72,6 +74,7 @@ def demo_movement():
 
 
 def demo_refutations():
+    # Refutation cases: one card to show, a choice of cards, refutation order, and nobody able to refute.
     banner("SUGGESTION AND REFUTATION SCENARIOS (Miss Scarlett is human; the others are AI)")
     game = rigged_game(HANDS, SOLUTION, humans=("Miss Scarlett",))
     scarlett = game.player_for("Miss Scarlett")
@@ -96,6 +99,7 @@ def demo_refutations():
 
 
 def demo_inference_examples():
+    # The three inference examples from the Part 2 brief, worked by the knowledge base.
     banner("AI INFERENCE - the three examples from the Part 2 brief")
     players = list(HANDS)
     sizes = {p: len(cards) for p, cards in HANDS.items()}
@@ -128,6 +132,7 @@ def demo_inference_examples():
 
 
 def demo_accusations():
+    # A wrong accusation (elimination, still refuting), a correct accusation, and the last player remaining.
     banner("ACCUSATIONS - correct, incorrect (elimination) and last player remaining")
 
     print("\n--- Incorrect accusation: Colonel Mustard is eliminated")
@@ -150,6 +155,7 @@ def demo_accusations():
 
 
 def demo_ai_game(seed=2024, players=("Miss Scarlett", "Colonel Mustard", "Mrs. White", "Professor Plum")):
+    # A complete game between AI players with their reasoning printed; returns the winner.
     banner(f"FULL AI GAME with reasoning shown (seed {seed})")
     game = CluedoGame([(name, True) for name in players], seed=seed, show_ai_reasoning=True)
     winner = game.play(max_turns=500)
