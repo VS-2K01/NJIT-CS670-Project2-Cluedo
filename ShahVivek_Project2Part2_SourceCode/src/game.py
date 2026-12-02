@@ -248,9 +248,15 @@ class CluedoGame(GameSetup):
         print(f"Turn {self.turn_number}: {player.character} ({player.kind})")
         print("=" * 64)
         if player.is_human:
+            if self.shared_screen:
+                # Two or more humans share the screen: show this player's cards to them alone, then hide them
+                self.hand_screen_to(player, "see your cards")
+                print("Your cards: " + ", ".join(player.hand))
+                self.hide_screen(player)
             print(self.render_board())
             print(f"\nYou are in {self.describe_location(self.location_of(player))}.")
-            print("Your cards: " + ", ".join(player.hand))
+            if not self.shared_screen:
+                print("Your cards: " + ", ".join(player.hand))
             print("(Type BOARD, NOTES, LOG, HAND or HELP at any prompt - or QUIT to stop.)")
         else:
             print(f"{player.character} is in {self.describe_location(self.location_of(player))}.")

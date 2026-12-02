@@ -163,6 +163,18 @@ def run_part2_tests():
     assert sum(">>>" in p for p in prompts) == 4
     assert not CluedoGame([("Miss Scarlett", False), ("Mrs. White", True)], seed=4).shared_screen
 
+    # Shared screen: a human's cards are shown only after everyone else is asked to look away
+    g = CluedoGame([("Miss Scarlett", False), ("Colonel Mustard", False)], seed=4)
+    prompts = []
+    builtins.input = lambda prompt="": prompts.append(prompt) or "QUIT"
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            g.play()
+    finally:
+        builtins.input = real_input
+    assert prompts[0].strip().startswith(">>> Miss Scarlett only: see your cards")
+    assert "Your cards:" not in out.getvalue()
+
     # Rule 6: a player's last unknown card must be common to every card set they have refuted
     six = ["Miss Scarlett", "Colonel Mustard", "Mrs. White", "Reverend Green", "Mrs. Peacock", "Professor Plum"]
     kb = KnowledgeBase("Mrs. White", six, {p: 3 for p in six}, ["Reverend Green", "Candlestick", "Conservatory"])
